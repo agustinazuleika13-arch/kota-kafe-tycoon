@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ec4899" />
+  <title>Kota & Kafe Plot Tycoon</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: #1e1b4b;
+      padding: 10px 10px 84px;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+
+    /* Top HUD like game screenshot */
+    .top-hud {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .hud-badge {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      border: 2px solid #facc15; border-radius: 14px;
+      padding: 5px 10px; font-weight: 900; font-size: 0.76rem;
+    }
+    .hud-badge.money { color: #fde047; }
+    .music-btn {
+      background: #ec4899; color: white; border: 2px solid #fff;
+      border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: 0.72rem; cursor: pointer;
+    }
+    .music-btn.off { background: #475569; }
+
+    /* Mission & Auto Strip */
+    .sub-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 14px; padding: 6px 10px; color: #f8fafc; margin-bottom: 8px;
+      font-size: 0.72rem; font-weight: 800;
+    }
+    .auto-toggle {
+      background: #22c55e; color: #052e16; border: none; border-radius: 999px;
+      padding: 4px 10px; font-weight: 900; font-size: 0.7rem; cursor: pointer;
+    }
+    .auto-toggle.off { background: #94a3b8; color: #0f172a; }
+
+    /* Main Plot Arena */
+    .arena-wrap {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid #facc15;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      background: #94a3b8;
+    }
+    canvas { display: block; width: 100%; height: 270px; touch-action: manipulation; cursor: pointer; }
+
+    /* Side Boosters like screenshot */
+    .side-boosts {
+      position: absolute; left: 8px; top: 10px;
+      display: flex; flex-direction: column; gap: 7px; z-index: 6;
+    }
+    .boost-btn {
+      width: 50px; height: 50px; border-radius: 14px;
+      background: #f59e0b; color: #0f172a; border: 2.5px solid #fef08a;
+      font-weight: 900; font-size: 0.68rem; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 0 #92400e;
+    }
+    .boost-btn.active { background: #a855f7; color: white; border-color: #f3e8ff; }
+
+    /* Quick Plot Buttons */
+    .plot-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px;
+    }
+    .plot-btn {
+      background: #f8fafc; color: #0f172a; border: 2px solid #0f172a;
+      border-radius: 13px; padding: 7px 6px; font-weight: 900; font-size: 0.73rem;
+      cursor: pointer; box-shadow: 0 3px 0 #0f172a;
+    }
+    .plot-btn.cafe { background: #fbcfe8; border-color: #9d174d; color: #831843; }
+    .plot-btn.rs { background: #fecaca; border-color: #991b1b; color: #7f1d1d; }
+
+    /* Interior View (Rumah Sakit, Rumah, Taman, Klinik, Sekolah) */
+    .room-box {
+      display: none; margin-top: 9px;
+      background: #fffbeb; border: 3px solid #facc15; border-radius: 20px;
+      padding: 12px; box-shadow: 0 6px 0 #0f172a;
+    }
+    .room-box.open { display: block; }
+    .room-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .room-head strong { font-size: 0.92rem; }
+    .back-btn {
+      background: #0f172a; color: white; border: none; border-radius: 10px;
+      padding: 5px 10px; font-weight: 800; font-size: 0.72rem; cursor: pointer;
+    }
+    .stage-strip {
+      background: white; border: 2px dashed #1e293b; border-radius: 14px;
+      padding: 12px; text-align: center; font-size: 1.5rem; letter-spacing: 8px;
+      margin-bottom: 8px;
+    }
+    .room-note { font-size: 0.76rem; color: #334155; font-weight: 700; margin-bottom: 10px; line-height: 1.4; }
+    .room-go {
+      width: 100%; background: #10b981; color: white; border: 2px solid #0f172a;
+      border-radius: 13px; padding: 10px; font-weight: 900; font-size: 0.84rem;
+      cursor: pointer; box-shadow: 0 3px 0 #0f172a;
+    }
+
+    /* Cafe Barista Panel */
+    .cafe-box {
+      display: none; margin-top: 9px;
+      background: #fff1f2; border: 3px solid #f472b6; border-radius: 20px;
+      padding: 11px; box-shadow: 0 6px 0 #0f172a;
+    }
+    .cafe-box.open { display: block; }
+
+    .buyer-bar {
+      background: white; border: 2px solid #1e293b; border-radius: 14px;
+      padding: 8px 10px; margin-bottom: 9px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .buyer-l { display: flex; align-items: center; gap: 8px; }
+    .buyer-ico {
+      width: 38px; height: 38px; border-radius: 11px; background: #fce7f3;
+      border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+    }
+    .buyer-l strong { display: block; font-size: 0.82rem; }
+    .buyer-l span { font-size: 0.7rem; color: #64748b; font-weight: 700; }
+
+    .menu-list { display: flex; flex-direction: column; gap: 8px; }
+    .menu-row {
+      background: white; border: 2px solid #1e293b; border-radius: 15px;
+      padding: 9px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .m-ico {
+      width: 40px; height: 40px; border-radius: 11px; background: #fef3c7;
+      border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+    .m-info { flex: 1; min-width: 0; }
+    .m-name { font-weight: 900; font-size: 0.88rem; }
+    .m-sub { font-size: 0.69rem; color: #475569; margin-top: 2px; }
+    .up { color: #15803d; font-weight: 900; }
+    .down { color: #b91c1c; font-weight: 900; }
+
+    .m-btns { display: flex; flex-direction: column; gap: 4px; }
+    .act-b {
+      border: 2px solid #1e293b; border-radius: 10px; padding: 6px 9px;
+      font-weight: 900; font-size: 0.72rem; cursor: pointer;
+    }
+    .act-b:disabled { opacity: 0.38; cursor: not-allowed; }
+    .b-buy { background: #fef08a; color: #0f172a; }
+    .b-serve { background: #ec4899; color: white; }
+
+    .ev-card {
+      margin-top: 9px; background: rgba(255,255,255,0.95); border: 2px solid #0f172a;
+      border-radius: 14px; padding: 8px 11px;
+    }
+    .ev-card strong { color: #be123c; font-size: 0.8rem; display: block; }
+    .ev-card span { color: #475569; font-size: 0.72rem; }
+
+    .toast {
+      position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
+      background: #0f172a; color: white; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 800; z-index: 120; pointer-events: none;
+      animation: toastUp 0.92s ease-out forwards;
+    }
+    @keyframes toastUp {
+      0% { opacity: 0; transform: translate(-50%, 8px); }
+      20% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -30px); }
+    }
+
+    .bottom-dock {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 440px;
+      background: #1e1b4b; border-top: 2px solid #facc15;
+      padding: 9px 10px; z-index: 30;
+    }
+    .day-btn {
+      width: 100%; background: #facc15; color: #0f172a; border: none;
+      border-radius: 14px; padding: 11px; font-weight: 900; font-size: 0.86rem; cursor: pointer;
+    }
+
+    .loading { text-align: center; padding: 90px 16px; font-weight: 800; color: #f9a8d4; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 150;
+    }
+    .modal-box {
+      background: white; border: 3px solid #1e293b; border-radius: 20px;
+      padding: 22px; max-width: 350px; width: 100%; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div id="loading" class="loading">✨ Memuat peta plot Kota & Kafe...</div>
+
+    <div id="app" style="display:none;">
+      <div class="top-hud">
+        <div class="hud-badge" id="h-day">Hari 1/7</div>
+        <div class="hud-badge money" id="h-money">Rp0</div>
+        <div class="hud-badge" id="h-energy">0⚡</div>
+        <button class="music-btn off" id="music-btn" onclick="toggleMusic()">🎵 Lagu: OFF</button>
+      </div>
+
+      <div class="sub-strip">
+        <span id="mission-txt">🎯 Target: Rp250.000 • Belajar Lv.1</span>
+        <button class="auto-toggle" id="auto-btn" onclick="toggleAuto()">🚶 Jalan Sendiri: ON</button>
+      </div>
+
+      <div class="arena-wrap">
+        <div class="side-boosts">
+          <button class="boost-btn" id="boost-btn" onclick="triggerBoost()">
+            <span>⚡x2</span>
+            <span id="boost-sec">Boost</span>
+          </button>
+        </div>
+        <canvas id="plotCanvas"></canvas>
+      </div>
+
+      <div class="plot-bar">
+        <button class="plot-btn" onclick="openPlot('rumah')">🏠 Rumah</button>
+        <button class="plot-btn" onclick="openPlot('taman')">🌳 Taman</button>
+        <button class="plot-btn" onclick="openPlot('sekolah')">🏫 Sekolah</button>
+        <button class="plot-btn rs" onclick="openPlot('rs')">🏥 R. Sakit</button>
+        <button class="plot-btn" onclick="openPlot('klinik')">🩺 Klinik</button>
+        <button class="plot-btn cafe" onclick="openPlot('kafe')">☕ Kafe</button>
+      </div>
+
+      <div class="room-box" id="room-box">
+        <div class="room-head">
+          <strong id="r-title">Fasilitas</strong>
+          <button class="back-btn" onclick="closePlot()">⬅️ Peta</button>
+        </div>
+        <div class="stage-strip" id="r-stage">🛏️ 🧸</div>
+        <div class="room-note" id="r-note"></div>
+        <button class="room-go" id="r-go" onclick="usePlotFacility()">Pakai Fasilitas</button>
+      </div>
+
+      <div class="cafe-box" id="cafe-box">
+        <div class="room-head">
+          <strong style="color:#be123c;">☕ KAFE — MODE BARISTA</strong>
+          <button class="back-btn" onclick="closePlot()">⬅️ Peta</button>
+        </div>
+
+        <div class="buyer-bar">
+          <div class="buyer-l">
+            <div class="buyer-ico" id="b-face">🧑🏻</div>
+            <div>
+              <strong id="b-order">Pembeli datang...</strong>
+              <span id="b-price">Harga jual aktif</span>
+            </div>
+          </div>
+          <button class="act-b b-serve" onclick="pickBuyer()">👋 Pembeli Baru</button>
+        </div>
+
+        <div class="menu-list" id="menu-list"></div>
+      </div>
+
+      <div class="ev-card">
+        <strong id="ev-title">Memuat event...</strong>
+        <span id="ev-desc">Sebentar ya</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-dock" id="bottom-dock" style="display:none;">
+    <button class="day-btn" onclick="nextDay()">⏭️ Tutup & Lanjut Hari Berikutnya</button>
+  </div>
+
+  <div class="modal" id="end-modal">
+    <div class="modal-box">
+      <div style="font-size:2.4rem;" id="end-ico">🎉</div>
+      <h2 id="end-title" style="margin:8px 0 6px;">Selesai!</h2>
+      <p id="end-desc" style="color:#475569; font-size:0.88rem;"></p>
+      <button class="act-b b-serve" style="width:100%; margin-top:12px; padding:11px;" onclick="restartGame()">Main Lagi</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzQB2fTTMauRq3ueVEgrpkLJlr4OjyVYva4DenU0S4txcEpSfeAEk5xI42PYTYz4Tqi/exec";
+    const FACES = ["🧑🏻", "👩🏻‍🦱", "🧔🏽", "👧🏼", "🧑🏻‍💻", "👵🏻"];
+
+    const W = 416;
+    const H = 270;
+
+    // Plot tiles styled like game screenshot
+    const PLOTS = {
+      rumah:   { label: "🏠 Rumah",   sub: "Gratis",  x: 74,  y: 26,  w: 96, h: 58, border: "#60a5fa", fill: "rgba(59,130,246,0.22)" },
+      taman:   { label: "🌳 Taman",   sub: "+6 ⚡",   x: 184, y: 26,  w: 96, h: 58, border: "#4ade80", fill: "rgba(34,197,94,0.22)" },
+      sekolah: { label: "🏫 Sekolah", sub: "Rp8rb",   x: 294, y: 26,  w: 104, h: 58, border: "#facc15", fill: "rgba(250,204,21,0.22)" },
+      rs:      { label: "🏥 R. Sakit",sub: "Rp10rb",  x: 74,  y: 176, w: 96, h: 58, border: "#f87171", fill: "rgba(239,68,68,0.22)" },
+      klinik:  { label: "🩺 Klinik",  sub: "Rp5rb",   x: 184, y: 176, w: 96, h: 58, border: "#22d3ee", fill: "rgba(6,182,212,0.22)" },
+      kafe:    { label: "☕ Kafe",    sub: "Barista", x: 294, y: 176, w: 104, h: 58, border: "#f472b6", fill: "rgba(236,72,153,0.28)" }
+    };
+
+    const canvas = document.getElementById("plotCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function setupCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    setupCanvas();
+    window.addEventListener("resize", setupCanvas);
+
+    let gameData = null;
+    let state = { day: 1, money: 0, energy: 0, stock: {}, currentEvent: null };
+    let studyLevel = 1;
+    let activePlot = null;
+    let activeBuyer = null;
+    let autoWalk = true;
+    let boostSec = 0;
+    let ended = false;
+    let tick = 0;
+
+    const player = { x: 230, y: 130, tx: 230, ty: 130 };
+
+    const walkers = Array.from({ length: 8 }, (_, i) => ({
+      x: 90 + ((i * 42) % 280),
+      y: 106 + ((i * 15) % 44),
+      tx: 100 + Math.random() * 270,
+      ty: 104 + Math.random() * 46,
+      face: FACES[i % FACES.length],
+      spd: 0.65 + (i % 3) * 0.2
+    }));
+
+    // Backsound via Web Audio API
+    let audioCtx = null;
+    let musicLoop = null;
+    let musicOn = false;
+    let noteI = 0;
+    const MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+
+    function tone(f) {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(f, audioCtx.currentTime);
+      g.gain.setValueAtTime(0.03, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.36);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + 0.38);
+    }
+
+    function toggleMusic() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      musicOn = !musicOn;
+      const b = document.getElementById("music-btn");
+      if (musicOn) {
+        b.textContent = "🎵 Lagu: ON";
+        b.classList.remove("off");
+        musicLoop = setInterval(() => { tone(MELODY[noteI % MELODY.length]); noteI++; }, 450);
+      } else {
+        b.textContent = "🎵 Lagu: OFF";
+        b.classList.add("off");
+        clearInterval(musicLoop);
+      }
+    }
+
+    const rupiah = (n) => "Rp" + Math.round(n).toLocaleString("id-ID");
+
+    function iconFor(item) {
+      const cat = String(item.Kategori || "").toLowerCase();
+      const name = String(item["Nama Item"] || "").toLowerCase();
+      if (name.includes("kopi") || name.includes("brew")) return "☕";
+      if (name.includes("matcha") || name.includes("teh")) return "🧋";
+      if (name.includes("croisant") || name.includes("roti")) return "🥐";
+      if (cat === "paket") return "🍱";
+      if (cat === "makanan") return "🥟";
+      return "🥤";
+    }
+
+    function toast(msg) {
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 920);
+    }
+
+    function pickEvent(events) {
+      const total = events.reduce((s, e) => s + Number(e.peluang || 0), 0);
+      let r = Math.random() * total;
+      for (const ev of events) {
+        r -= Number(ev.peluang || 0);
+        if (r <= 0) return ev;
+      }
+      return events[0];
+    }
+
+    function sellPrice(item) {
+      const base = Number(item["Harga Jual"]);
+      const ev = state.currentEvent;
+      let mult = 1;
+      if (ev) {
+        const target = String(ev["target kategori"] || "semua").toLowerCase().trim();
+        const cat = String(item["Kategori"] || "").toLowerCase().trim();
+        if (target === "semua" || target === cat) {
+          mult *= Number(ev["efek harga jual"] || 1);
+        }
+      }
+      const studyMult = 1 + (studyLevel - 1) * 0.08;
+      const boostMult = boostSec > 0 ? 2 : 1;
+      return Math.round(base * mult * studyMult * boostMult);
+    }
+
+    function toggleAuto() {
+      autoWalk = !autoWalk;
+      const b = document.getElementById("auto-btn");
+      b.textContent = autoWalk ? "🚶 Jalan Sendiri: ON" : "⏸️ Jalan Sendiri: OFF";
+      b.classList.toggle("off", !autoWalk);
+    }
+
+    function triggerBoost() {
+      if (ended) return;
+      boostSec = 15;
+      toast("⚡ x2 Income aktif 15 detik!");
+      renderAll();
+    }
+
+    function closePlot() {
+      activePlot = null;
+      document.getElementById("room-box").classList.remove("open");
+      document.getElementById("cafe-box").classList.remove("open");
+    }
+
+    function openPlot(key) {
+      if (ended || !PLOTS[key]) return;
+      activePlot = key;
+      const p = PLOTS[key];
+      player.tx = p.x + p.w / 2;
+      player.ty = p.y + p.h / 2;
+
+      document.getElementById("room-box").classList.remove("open");
+      document.getElementById("cafe-box").classList.remove("open");
+
+      if (key === "kafe") {
+        document.getElementById("cafe-box").classList.add("open");
+        if (!activeBuyer) pickBuyer();
+        renderCafe();
+        return;
+      }
+
+      const rb = document.getElementById("room-box");
+      const rt = document.getElementById("r-title");
+      const rs = document.getElementById("r-stage");
+      const rn = document.getElementById("r-note");
+      const rg = document.getElementById("r-go");
+
+      rt.textContent = p.label;
+      if (key === "rumah") {
+        rs.textContent = "🛋️ 🛏️ 🫖 🧸";
+        rn.textContent = "Masuk ke Rumah: rebahan santai untuk memulihkan energi (+12 ⚡) gratis.";
+        rg.textContent = "🛏️ Istirahat di Rumah (+12 ⚡)";
+      } else if (key === "taman") {
+        rs.textContent = "🌳 🌸 🪑 🧸";
+        rn.textContent = "Masuk ke Taman: jalan santai menikmati udara segar (+6 ⚡).";
+        rg.textContent = "🌿 Santai di Taman (+6 ⚡)";
+      } else if (key === "sekolah") {
+        rs.textContent = "📚 ✏️ 🎓 🧸";
+        rn.textContent = "Masuk ke Sekolah: ikut kelas untuk menaikkan level belajar (+8% harga jual kafe, biaya Rp8.000).";
+        rg.textContent = "📚 Ikut Kelas (+Lv. Belajar • Rp8.000)";
+      } else if (key === "rs") {
+        rs.textContent = "🏥 🛏️ 🩺 🧸";
+        rn.textContent = "Masuk ke Rumah Sakit: perawatan penuh untuk mengisi ulang energi besar (+25 ⚡, biaya Rp10.000).";
+        rg.textContent = "🏥 Perawatan RS (+25 ⚡ • Rp10.000)";
+      } else if (key === "klinik") {
+        rs.textContent = "🩺 📋 💊 🧸";
+        rn.textContent = "Masuk ke Klinik: cek kesehatan cepat & vitamin (+12 ⚡, biaya Rp5.000).";
+        rg.textContent = "🩺 Cek Klinik (+12 ⚡ • Rp5.000)";
+      }
+
+      rb.classList.add("open");
+    }
+
+    function usePlotFacility() {
+      if (ended || !activePlot) return;
+      if (activePlot === "rumah") {
+        state.energy += 12;
+        toast("Istirahat di rumah! +12 ⚡");
+      } else if (activePlot === "taman") {
+        state.energy += 6;
+        toast("Santai di taman! +6 ⚡");
+      } else if (activePlot === "sekolah") {
+        if (state.money < 8000) { toast("Uang kurang untuk kelas!"); return; }
+        state.money -= 8000;
+        studyLevel += 1;
+        toast(`Belajar selesai! Lv.${studyLevel}`);
+      } else if (activePlot === "rs") {
+        if (state.money < 10000) { toast("Uang kurang untuk RS!"); return; }
+        state.money -= 10000;
+        state.energy += 25;
+        toast("Pulih di Rumah Sakit! +25 ⚡");
+      } else if (activePlot === "klinik") {
+        if (state.money < 5000) { toast("Uang kurang untuk Klinik!"); return; }
+        state.money -= 5000;
+        state.energy += 12;
+        toast("Vitamin Klinik! +12 ⚡");
+      }
+      renderTop();
+    }
+
+    canvas.addEventListener("click", (e) => {
+      if (ended) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * W;
+      const cy = ((e.clientY - rect.top) / rect.height) * H;
+
+      for (const [key, p] of Object.entries(PLOTS)) {
+        if (cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h) {
+          openPlot(key);
+          return;
+        }
+      }
+
+      closePlot();
+      player.tx = Math.max(75, Math.min(W - 25, cx));
+      player.ty = Math.max(96, Math.min(156, cy));
+    });
+
+    function pickBuyer() {
+      if (!gameData || !gameData.items.length) return;
+      activeBuyer = {
+        face: FACES[Math.floor(Math.random() * FACES.length)],
+        itemIdx: Math.floor(Math.random() * gameData.items.length)
+      };
+      renderCafe();
+    }
+
+    function buyStock(idx) {
+      if (ended) return;
+      const item = gameData.items[idx];
+      const cost = Number(item["Harga Beli"]);
+      if (state.money < cost) return;
+      state.money -= cost;
+      state.stock[item.Item] = (state.stock[item.Item] || 0) + 1;
+      toast(`+1 Stok ${item["Nama Item"]}`);
+      renderAll();
+    }
+
+    function serveBuyer(idx) {
+      if (ended) return;
+      const item = gameData.items[idx];
+      const eCost = Number(item["Energi Pakai"]);
+      const qty = state.stock[item.Item] || 0;
+      if (qty <= 0 || state.energy < eCost) return;
+
+      const earn = sellPrice(item);
+      state.stock[item.Item] -= 1;
+      state.energy = Math.max(0, state.energy - eCost + 2);
+      state.money += earn;
+      toast(`Terjual! +${rupiah(earn)} (+2⚡)`);
+      pickBuyer();
+      renderAll();
+    }
+
+    function updateArena() {
+      tick++;
+
+      if (!ended && !activePlot && autoWalk) {
+        const dx = player.tx - player.x;
+        const dy = player.ty - player.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 2) {
+          player.x += (dx / d) * 1.1;
+          player.y += (dy / d) * 1.1;
+        } else if (Math.random() < 0.025) {
+          player.tx = 85 + Math.random() * (W - 115);
+          player.ty = 98 + Math.random() * 54;
+        }
+      } else {
+        const dx = player.tx - player.x;
+        const dy = player.ty - player.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1.5) {
+          player.x += (dx / d) * 2.4;
+          player.y += (dy / d) * 2.4;
+        }
+      }
+
+      for (const w of walkers) {
+        const dx = w.tx - w.x;
+        const dy = w.ty - w.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 2) {
+          w.x += (dx / d) * w.spd;
+          w.y += (dy / d) * w.spd;
+        } else if (Math.random() < 0.025) {
+          w.tx = 80 + Math.random() * (W - 110);
+          w.ty = 98 + Math.random() * 54;
+        }
+      }
+    }
+
+    function drawArena() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Tiled floor like top-down tycoon
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 28) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = 0; gy < H; gy += 28) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      // Walkway lane
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.fillRect(68, 96, W - 80, 64);
+
+      // Plot frames with signboards
+      for (const [key, p] of Object.entries(PLOTS)) {
+        const selected = activePlot === key;
+        ctx.fillStyle = p.fill;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = selected ? "#ffffff" : p.border;
+        ctx.lineWidth = selected ? 3.5 : 2.5;
+        ctx.stroke();
+
+        // Sign tag above plot
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(p.x + 8, p.y + 8, p.w - 16, 18, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText(p.label, p.x + 13, p.y + 21);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText(p.sub, p.x + 14, p.y + 44);
+      }
+
+      // Walkers
+      for (const w of walkers) {
+        const bob = Math.sin(tick * 0.2 + w.x * 0.05) * 2;
+        ctx.font = "16px sans-serif";
+        ctx.fillText(w.face, w.x - 8, w.y + bob);
+      }
+
+      // Player ("🧸")
+      const pBob = Math.sin(tick * 0.22) * 3;
+      ctx.fillStyle = "rgba(15,23,42,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + 9, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "22px sans-serif";
+      ctx.fillText("🧸", player.x - 11, player.y + 6 + pBob);
+    }
+
+    function loop() {
+      updateArena();
+      drawArena();
+      requestAnimationFrame(loop);
+    }
+
+    function startDay() {
+      state.energy = Math.max(30, Number(gameData.config["energi harian"] || 30));
+      state.currentEvent = pickEvent(gameData.events);
+      const extra = Number(state.currentEvent["biaya tambahan"] || 0);
+      if (extra > 0) {
+        state.money -= extra;
+        toast(`Biaya ${state.currentEvent.judul}: -${rupiah(extra)}`);
+      }
+      pickBuyer();
+      renderAll();
+    }
+
+    function nextDay() {
+      if (ended) return;
+      const maxDays = Number(gameData.config["batas hari"]);
+      const target = Number(gameData.config["target uang"]);
+      if (state.money < 0) {
+        openEnd("💸", "Bangkrut!", `Saldomu minus (${rupiah(state.money)}). Coba lagi!`);
+        return;
+      }
+      if (state.day >= maxDays) {
+        if (state.money >= target) {
+          openEnd("🎉", "Hebat!", `Tercapai ${rupiah(state.money)} dari target ${rupiah(target)}!`);
+        } else {
+          openEnd("⏰", "Hari Selesai", `Saldo akhir ${rupiah(state.money)} (target ${rupiah(target)}).`);
+        }
+        return;
+      }
+      state.day += 1;
+      startDay();
+    }
+
+    function openEnd(ico, title, desc) {
+      ended = true;
+      document.getElementById("end-ico").textContent = ico;
+      document.getElementById("end-title").textContent = title;
+      document.getElementById("end-desc").textContent = desc;
+      document.getElementById("end-modal").style.display = "flex";
+    }
+
+    function restartGame() {
+      ended = false;
+      studyLevel = 1;
+      boostSec = 0;
+      document.getElementById("end-modal").style.display = "none";
+      state.day = 1;
+      state.money = Number(gameData.config["modal awal"]);
+      state.stock = {};
+      closePlot();
+      startDay();
+    }
+
+    function renderTop() {
+      const maxDays = Number(gameData.config["batas hari"]);
+      const target = Number(gameData.config["target uang"]);
+      document.getElementById("h-day").textContent = `Hari ${state.day}/${maxDays}`;
+      document.getElementById("h-money").textContent = rupiah(state.money);
+      document.getElementById("h-energy").textContent = `${state.energy}⚡`;
+      document.getElementById("mission-txt").textContent = `🎯 Target: ${rupiah(target)} • Belajar Lv.${studyLevel}`;
+      document.getElementById("ev-title").textContent = state.currentEvent.judul;
+      document.getElementById("ev-desc").textContent = state.currentEvent.deskripsi;
+
+      const bb = document.getElementById("boost-btn");
+      const bs = document.getElementById("boost-sec");
+      if (boostSec > 0) {
+        bb.classList.add("active");
+        bs.textContent = `${boostSec}s`;
+      } else {
+        bb.classList.remove("active");
+        bs.textContent = "Boost";
+      }
+    }
+
+    function renderCafe() {
+      if (!gameData || !activeBuyer) return;
+      const wanted = gameData.items[activeBuyer.itemIdx];
+      document.getElementById("b-face").textContent = activeBuyer.face;
+      document.getElementById("b-order").textContent = `Pembeli pesan: ${wanted["Nama Item"]}`;
+      document.getElementById("b-price").textContent = `Harga jual aktif: ${rupiah(sellPrice(wanted))}`;
+
+      const list = document.getElementById("menu-list");
+      list.innerHTML = "";
+
+      gameData.items.forEach((item, idx) => {
+        const buyP = Number(item["Harga Beli"]);
+        const baseP = Number(item["Harga Jual"]);
+        const sellP = sellPrice(item);
+        const eCost = Number(item["Energi Pakai"]);
+        const qty = state.stock[item.Item] || 0;
+
+        let trend = "";
+        if (sellP > baseP) trend = ` <span class="up">▲ Naik</span>`;
+        if (sellP < baseP) trend = ` <span class="down">▼ Turun</span>`;
+
+        const row = document.createElement("div");
+        row.className = "menu-row";
+        row.innerHTML = `
+          <div class="m-ico">${iconFor(item)}</div>
+          <div class="m-info">
+            <div class="m-name">${item["Nama Item"]}</div>
+            <div class="m-sub">
+              Beli <b>${rupiah(buyP)}</b> • Jual <b>${rupiah(sellP)}</b>${trend}<br>
+              Stok: <b>${qty}</b> • Energi: <b>${eCost}⚡</b>
+            </div>
+          </div>
+          <div class="m-btns">
+            <button class="act-b b-buy" onclick="buyStock(${idx})" ${state.money < buyP ? "disabled" : ""}>+ Stok</button>
+            <button class="act-b b-serve" onclick="serveBuyer(${idx})" ${qty <= 0 || state.energy < eCost ? "disabled" : ""}>Layani</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderTop();
+      renderCafe();
+    }
+
+    function startBoostClock() {
+      setInterval(() => {
+        if (ended) return;
+        if (boostSec > 0) {
+          boostSec -= 1;
+          renderAll();
+        }
+      }, 1000);
+    }
+
+    async function init() {
+      try {
+        const res = await fetch(API_URL);
+        gameData = await res.json();
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        document.getElementById("bottom-dock").style.display = "block";
+        restartGame();
+        startBoostClock();
+        loop();
+      } catch (err) {
+        document.getElementById("loading").textContent = "Gagal memuat data dari Google Sheets.";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ec4899" />
+  <title>Kota & Kafe Plot Tycoon</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .phone {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: #1e1b4b;
+      padding: 10px 10px 84px;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0,0,0,0.5);
+    }
+
+    /* Top HUD like game screenshot */
+    .top-hud {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .hud-badge {
+      background: rgba(15, 23, 42, 0.88); color: #fff;
+      border: 2px solid #facc15; border-radius: 14px;
+      padding: 5px 10px; font-weight: 900; font-size: 0.76rem;
+    }
+    .hud-badge.money { color: #fde047; }
+    .music-btn {
+      background: #ec4899; color: white; border: 2px solid #fff;
+      border-radius: 999px; padding: 5px 10px; font-weight: 800; font-size: 0.72rem; cursor: pointer;
+    }
+    .music-btn.off { background: #475569; }
+
+    /* Mission & Auto Strip */
+    .sub-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 14px; padding: 6px 10px; color: #f8fafc; margin-bottom: 8px;
+      font-size: 0.72rem; font-weight: 800;
+    }
+    .auto-toggle {
+      background: #22c55e; color: #052e16; border: none; border-radius: 999px;
+      padding: 4px 10px; font-weight: 900; font-size: 0.7rem; cursor: pointer;
+    }
+    .auto-toggle.off { background: #94a3b8; color: #0f172a; }
+
+    /* Main Plot Arena */
+    .arena-wrap {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 3px solid #facc15;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      background: #94a3b8;
+    }
+    canvas { display: block; width: 100%; height: 270px; touch-action: manipulation; cursor: pointer; }
+
+    /* Side Boosters like screenshot */
+    .side-boosts {
+      position: absolute; left: 8px; top: 10px;
+      display: flex; flex-direction: column; gap: 7px; z-index: 6;
+    }
+    .boost-btn {
+      width: 50px; height: 50px; border-radius: 14px;
+      background: #f59e0b; color: #0f172a; border: 2.5px solid #fef08a;
+      font-weight: 900; font-size: 0.68rem; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 0 #92400e;
+    }
+    .boost-btn.active { background: #a855f7; color: white; border-color: #f3e8ff; }
+
+    /* Quick Plot Buttons */
+    .plot-bar {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 9px;
+    }
+    .plot-btn {
+      background: #f8fafc; color: #0f172a; border: 2px solid #0f172a;
+      border-radius: 13px; padding: 7px 6px; font-weight: 900; font-size: 0.73rem;
+      cursor: pointer; box-shadow: 0 3px 0 #0f172a;
+    }
+    .plot-btn.cafe { background: #fbcfe8; border-color: #9d174d; color: #831843; }
+    .plot-btn.rs { background: #fecaca; border-color: #991b1b; color: #7f1d1d; }
+
+    /* Interior View (Rumah Sakit, Rumah, Taman, Klinik, Sekolah) */
+    .room-box {
+      display: none; margin-top: 9px;
+      background: #fffbeb; border: 3px solid #facc15; border-radius: 20px;
+      padding: 12px; box-shadow: 0 6px 0 #0f172a;
+    }
+    .room-box.open { display: block; }
+    .room-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .room-head strong { font-size: 0.92rem; }
+    .back-btn {
+      background: #0f172a; color: white; border: none; border-radius: 10px;
+      padding: 5px 10px; font-weight: 800; font-size: 0.72rem; cursor: pointer;
+    }
+    .stage-strip {
+      background: white; border: 2px dashed #1e293b; border-radius: 14px;
+      padding: 12px; text-align: center; font-size: 1.5rem; letter-spacing: 8px;
+      margin-bottom: 8px;
+    }
+    .room-note { font-size: 0.76rem; color: #334155; font-weight: 700; margin-bottom: 10px; line-height: 1.4; }
+    .room-go {
+      width: 100%; background: #10b981; color: white; border: 2px solid #0f172a;
+      border-radius: 13px; padding: 10px; font-weight: 900; font-size: 0.84rem;
+      cursor: pointer; box-shadow: 0 3px 0 #0f172a;
+    }
+
+    /* Cafe Barista Panel */
+    .cafe-box {
+      display: none; margin-top: 9px;
+      background: #fff1f2; border: 3px solid #f472b6; border-radius: 20px;
+      padding: 11px; box-shadow: 0 6px 0 #0f172a;
+    }
+    .cafe-box.open { display: block; }
+
+    .buyer-bar {
+      background: white; border: 2px solid #1e293b; border-radius: 14px;
+      padding: 8px 10px; margin-bottom: 9px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .buyer-l { display: flex; align-items: center; gap: 8px; }
+    .buyer-ico {
+      width: 38px; height: 38px; border-radius: 11px; background: #fce7f3;
+      border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+    }
+    .buyer-l strong { display: block; font-size: 0.82rem; }
+    .buyer-l span { font-size: 0.7rem; color: #64748b; font-weight: 700; }
+
+    .menu-list { display: flex; flex-direction: column; gap: 8px; }
+    .menu-row {
+      background: white; border: 2px solid #1e293b; border-radius: 15px;
+      padding: 9px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .m-ico {
+      width: 40px; height: 40px; border-radius: 11px; background: #fef3c7;
+      border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem; flex-shrink: 0;
+    }
+    .m-info { flex: 1; min-width: 0; }
+    .m-name { font-weight: 900; font-size: 0.88rem; }
+    .m-sub { font-size: 0.69rem; color: #475569; margin-top: 2px; }
+    .up { color: #15803d; font-weight: 900; }
+    .down { color: #b91c1c; font-weight: 900; }
+
+    .m-btns { display: flex; flex-direction: column; gap: 4px; }
+    .act-b {
+      border: 2px solid #1e293b; border-radius: 10px; padding: 6px 9px;
+      font-weight: 900; font-size: 0.72rem; cursor: pointer;
+    }
+    .act-b:disabled { opacity: 0.38; cursor: not-allowed; }
+    .b-buy { background: #fef08a; color: #0f172a; }
+    .b-serve { background: #ec4899; color: white; }
+
+    .ev-card {
+      margin-top: 9px; background: rgba(255,255,255,0.95); border: 2px solid #0f172a;
+      border-radius: 14px; padding: 8px 11px;
+    }
+    .ev-card strong { color: #be123c; font-size: 0.8rem; display: block; }
+    .ev-card span { color: #475569; font-size: 0.72rem; }
+
+    .toast {
+      position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
+      background: #0f172a; color: white; padding: 7px 14px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 800; z-index: 120; pointer-events: none;
+      animation: toastUp 0.92s ease-out forwards;
+    }
+    @keyframes toastUp {
+      0% { opacity: 0; transform: translate(-50%, 8px); }
+      20% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -30px); }
+    }
+
+    .bottom-dock {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 0;
+      width: 100%; max-width: 440px;
+      background: #1e1b4b; border-top: 2px solid #facc15;
+      padding: 9px 10px; z-index: 30;
+    }
+    .day-btn {
+      width: 100%; background: #facc15; color: #0f172a; border: none;
+      border-radius: 14px; padding: 11px; font-weight: 900; font-size: 0.86rem; cursor: pointer;
+    }
+
+    .loading { text-align: center; padding: 90px 16px; font-weight: 800; color: #f9a8d4; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 150;
+    }
+    .modal-box {
+      background: white; border: 3px solid #1e293b; border-radius: 20px;
+      padding: 22px; max-width: 350px; width: 100%; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div id="loading" class="loading">✨ Memuat peta plot Kota & Kafe...</div>
+
+    <div id="app" style="display:none;">
+      <div class="top-hud">
+        <div class="hud-badge" id="h-day">Hari 1/7</div>
+        <div class="hud-badge money" id="h-money">Rp0</div>
+        <div class="hud-badge" id="h-energy">0⚡</div>
+        <button class="music-btn off" id="music-btn" onclick="toggleMusic()">🎵 Lagu: OFF</button>
+      </div>
+
+      <div class="sub-strip">
+        <span id="mission-txt">🎯 Target: Rp250.000 • Belajar Lv.1</span>
+        <button class="auto-toggle" id="auto-btn" onclick="toggleAuto()">🚶 Jalan Sendiri: ON</button>
+      </div>
+
+      <div class="arena-wrap">
+        <div class="side-boosts">
+          <button class="boost-btn" id="boost-btn" onclick="triggerBoost()">
+            <span>⚡x2</span>
+            <span id="boost-sec">Boost</span>
+          </button>
+        </div>
+        <canvas id="plotCanvas"></canvas>
+      </div>
+
+      <div class="plot-bar">
+        <button class="plot-btn" onclick="openPlot('rumah')">🏠 Rumah</button>
+        <button class="plot-btn" onclick="openPlot('taman')">🌳 Taman</button>
+        <button class="plot-btn" onclick="openPlot('sekolah')">🏫 Sekolah</button>
+        <button class="plot-btn rs" onclick="openPlot('rs')">🏥 R. Sakit</button>
+        <button class="plot-btn" onclick="openPlot('klinik')">🩺 Klinik</button>
+        <button class="plot-btn cafe" onclick="openPlot('kafe')">☕ Kafe</button>
+      </div>
+
+      <div class="room-box" id="room-box">
+        <div class="room-head">
+          <strong id="r-title">Fasilitas</strong>
+          <button class="back-btn" onclick="closePlot()">⬅️ Peta</button>
+        </div>
+        <div class="stage-strip" id="r-stage">🛏️ 🧸</div>
+        <div class="room-note" id="r-note"></div>
+        <button class="room-go" id="r-go" onclick="usePlotFacility()">Pakai Fasilitas</button>
+      </div>
+
+      <div class="cafe-box" id="cafe-box">
+        <div class="room-head">
+          <strong style="color:#be123c;">☕ KAFE — MODE BARISTA</strong>
+          <button class="back-btn" onclick="closePlot()">⬅️ Peta</button>
+        </div>
+
+        <div class="buyer-bar">
+          <div class="buyer-l">
+            <div class="buyer-ico" id="b-face">🧑🏻</div>
+            <div>
+              <strong id="b-order">Pembeli datang...</strong>
+              <span id="b-price">Harga jual aktif</span>
+            </div>
+          </div>
+          <button class="act-b b-serve" onclick="pickBuyer()">👋 Pembeli Baru</button>
+        </div>
+
+        <div class="menu-list" id="menu-list"></div>
+      </div>
+
+      <div class="ev-card">
+        <strong id="ev-title">Memuat event...</strong>
+        <span id="ev-desc">Sebentar ya</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-dock" id="bottom-dock" style="display:none;">
+    <button class="day-btn" onclick="nextDay()">⏭️ Tutup & Lanjut Hari Berikutnya</button>
+  </div>
+
+  <div class="modal" id="end-modal">
+    <div class="modal-box">
+      <div style="font-size:2.4rem;" id="end-ico">🎉</div>
+      <h2 id="end-title" style="margin:8px 0 6px;">Selesai!</h2>
+      <p id="end-desc" style="color:#475569; font-size:0.88rem;"></p>
+      <button class="act-b b-serve" style="width:100%; margin-top:12px; padding:11px;" onclick="restartGame()">Main Lagi</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbzQB2fTTMauRq3ueVEgrpkLJlr4OjyVYva4DenU0S4txcEpSfeAEk5xI42PYTYz4Tqi/exec";
+    const FACES = ["🧑🏻", "👩🏻‍🦱", "🧔🏽", "👧🏼", "🧑🏻‍💻", "👵🏻"];
+
+    const W = 416;
+    const H = 270;
+
+    // Plot tiles styled like game screenshot
+    const PLOTS = {
+      rumah:   { label: "🏠 Rumah",   sub: "Gratis",  x: 74,  y: 26,  w: 96, h: 58, border: "#60a5fa", fill: "rgba(59,130,246,0.22)" },
+      taman:   { label: "🌳 Taman",   sub: "+6 ⚡",   x: 184, y: 26,  w: 96, h: 58, border: "#4ade80", fill: "rgba(34,197,94,0.22)" },
+      sekolah: { label: "🏫 Sekolah", sub: "Rp8rb",   x: 294, y: 26,  w: 104, h: 58, border: "#facc15", fill: "rgba(250,204,21,0.22)" },
+      rs:      { label: "🏥 R. Sakit",sub: "Rp10rb",  x: 74,  y: 176, w: 96, h: 58, border: "#f87171", fill: "rgba(239,68,68,0.22)" },
+      klinik:  { label: "🩺 Klinik",  sub: "Rp5rb",   x: 184, y: 176, w: 96, h: 58, border: "#22d3ee", fill: "rgba(6,182,212,0.22)" },
+      kafe:    { label: "☕ Kafe",    sub: "Barista", x: 294, y: 176, w: 104, h: 58, border: "#f472b6", fill: "rgba(236,72,153,0.28)" }
+    };
+
+    const canvas = document.getElementById("plotCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function setupCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    setupCanvas();
+    window.addEventListener("resize", setupCanvas);
+
+    let gameData = null;
+    let state = { day: 1, money: 0, energy: 0, stock: {}, currentEvent: null };
+    let studyLevel = 1;
+    let activePlot = null;
+    let activeBuyer = null;
+    let autoWalk = true;
+    let boostSec = 0;
+    let ended = false;
+    let tick = 0;
+
+    const player = { x: 230, y: 130, tx: 230, ty: 130 };
+
+    const walkers = Array.from({ length: 8 }, (_, i) => ({
+      x: 90 + ((i * 42) % 280),
+      y: 106 + ((i * 15) % 44),
+      tx: 100 + Math.random() * 270,
+      ty: 104 + Math.random() * 46,
+      face: FACES[i % FACES.length],
+      spd: 0.65 + (i % 3) * 0.2
+    }));
+
+    // Backsound via Web Audio API
+    let audioCtx = null;
+    let musicLoop = null;
+    let musicOn = false;
+    let noteI = 0;
+    const MELODY = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+
+    function tone(f) {
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(f, audioCtx.currentTime);
+      g.gain.setValueAtTime(0.03, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.36);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + 0.38);
+    }
+
+    function toggleMusic() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      musicOn = !musicOn;
+      const b = document.getElementById("music-btn");
+      if (musicOn) {
+        b.textContent = "🎵 Lagu: ON";
+        b.classList.remove("off");
+        musicLoop = setInterval(() => { tone(MELODY[noteI % MELODY.length]); noteI++; }, 450);
+      } else {
+        b.textContent = "🎵 Lagu: OFF";
+        b.classList.add("off");
+        clearInterval(musicLoop);
+      }
+    }
+
+    const rupiah = (n) => "Rp" + Math.round(n).toLocaleString("id-ID");
+
+    function iconFor(item) {
+      const cat = String(item.Kategori || "").toLowerCase();
+      const name = String(item["Nama Item"] || "").toLowerCase();
+      if (name.includes("kopi") || name.includes("brew")) return "☕";
+      if (name.includes("matcha") || name.includes("teh")) return "🧋";
+      if (name.includes("croisant") || name.includes("roti")) return "🥐";
+      if (cat === "paket") return "🍱";
+      if (cat === "makanan") return "🥟";
+      return "🥤";
+    }
+
+    function toast(msg) {
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 920);
+    }
+
+    function pickEvent(events) {
+      const total = events.reduce((s, e) => s + Number(e.peluang || 0), 0);
+      let r = Math.random() * total;
+      for (const ev of events) {
+        r -= Number(ev.peluang || 0);
+        if (r <= 0) return ev;
+      }
+      return events[0];
+    }
+
+    function sellPrice(item) {
+      const base = Number(item["Harga Jual"]);
+      const ev = state.currentEvent;
+      let mult = 1;
+      if (ev) {
+        const target = String(ev["target kategori"] || "semua").toLowerCase().trim();
+        const cat = String(item["Kategori"] || "").toLowerCase().trim();
+        if (target === "semua" || target === cat) {
+          mult *= Number(ev["efek harga jual"] || 1);
+        }
+      }
+      const studyMult = 1 + (studyLevel - 1) * 0.08;
+      const boostMult = boostSec > 0 ? 2 : 1;
+      return Math.round(base * mult * studyMult * boostMult);
+    }
+
+    function toggleAuto() {
+      autoWalk = !autoWalk;
+      const b = document.getElementById("auto-btn");
+      b.textContent = autoWalk ? "🚶 Jalan Sendiri: ON" : "⏸️ Jalan Sendiri: OFF";
+      b.classList.toggle("off", !autoWalk);
+    }
+
+    function triggerBoost() {
+      if (ended) return;
+      boostSec = 15;
+      toast("⚡ x2 Income aktif 15 detik!");
+      renderAll();
+    }
+
+    function closePlot() {
+      activePlot = null;
+      document.getElementById("room-box").classList.remove("open");
+      document.getElementById("cafe-box").classList.remove("open");
+    }
+
+    function openPlot(key) {
+      if (ended || !PLOTS[key]) return;
+      activePlot = key;
+      const p = PLOTS[key];
+      player.tx = p.x + p.w / 2;
+      player.ty = p.y + p.h / 2;
+
+      document.getElementById("room-box").classList.remove("open");
+      document.getElementById("cafe-box").classList.remove("open");
+
+      if (key === "kafe") {
+        document.getElementById("cafe-box").classList.add("open");
+        if (!activeBuyer) pickBuyer();
+        renderCafe();
+        return;
+      }
+
+      const rb = document.getElementById("room-box");
+      const rt = document.getElementById("r-title");
+      const rs = document.getElementById("r-stage");
+      const rn = document.getElementById("r-note");
+      const rg = document.getElementById("r-go");
+
+      rt.textContent = p.label;
+      if (key === "rumah") {
+        rs.textContent = "🛋️ 🛏️ 🫖 🧸";
+        rn.textContent = "Masuk ke Rumah: rebahan santai untuk memulihkan energi (+12 ⚡) gratis.";
+        rg.textContent = "🛏️ Istirahat di Rumah (+12 ⚡)";
+      } else if (key === "taman") {
+        rs.textContent = "🌳 🌸 🪑 🧸";
+        rn.textContent = "Masuk ke Taman: jalan santai menikmati udara segar (+6 ⚡).";
+        rg.textContent = "🌿 Santai di Taman (+6 ⚡)";
+      } else if (key === "sekolah") {
+        rs.textContent = "📚 ✏️ 🎓 🧸";
+        rn.textContent = "Masuk ke Sekolah: ikut kelas untuk menaikkan level belajar (+8% harga jual kafe, biaya Rp8.000).";
+        rg.textContent = "📚 Ikut Kelas (+Lv. Belajar • Rp8.000)";
+      } else if (key === "rs") {
+        rs.textContent = "🏥 🛏️ 🩺 🧸";
+        rn.textContent = "Masuk ke Rumah Sakit: perawatan penuh untuk mengisi ulang energi besar (+25 ⚡, biaya Rp10.000).";
+        rg.textContent = "🏥 Perawatan RS (+25 ⚡ • Rp10.000)";
+      } else if (key === "klinik") {
+        rs.textContent = "🩺 📋 💊 🧸";
+        rn.textContent = "Masuk ke Klinik: cek kesehatan cepat & vitamin (+12 ⚡, biaya Rp5.000).";
+        rg.textContent = "🩺 Cek Klinik (+12 ⚡ • Rp5.000)";
+      }
+
+      rb.classList.add("open");
+    }
+
+    function usePlotFacility() {
+      if (ended || !activePlot) return;
+      if (activePlot === "rumah") {
+        state.energy += 12;
+        toast("Istirahat di rumah! +12 ⚡");
+      } else if (activePlot === "taman") {
+        state.energy += 6;
+        toast("Santai di taman! +6 ⚡");
+      } else if (activePlot === "sekolah") {
+        if (state.money < 8000) { toast("Uang kurang untuk kelas!"); return; }
+        state.money -= 8000;
+        studyLevel += 1;
+        toast(`Belajar selesai! Lv.${studyLevel}`);
+      } else if (activePlot === "rs") {
+        if (state.money < 10000) { toast("Uang kurang untuk RS!"); return; }
+        state.money -= 10000;
+        state.energy += 25;
+        toast("Pulih di Rumah Sakit! +25 ⚡");
+      } else if (activePlot === "klinik") {
+        if (state.money < 5000) { toast("Uang kurang untuk Klinik!"); return; }
+        state.money -= 5000;
+        state.energy += 12;
+        toast("Vitamin Klinik! +12 ⚡");
+      }
+      renderTop();
+    }
+
+    canvas.addEventListener("click", (e) => {
+      if (ended) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * W;
+      const cy = ((e.clientY - rect.top) / rect.height) * H;
+
+      for (const [key, p] of Object.entries(PLOTS)) {
+        if (cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h) {
+          openPlot(key);
+          return;
+        }
+      }
+
+      closePlot();
+      player.tx = Math.max(75, Math.min(W - 25, cx));
+      player.ty = Math.max(96, Math.min(156, cy));
+    });
+
+    function pickBuyer() {
+      if (!gameData || !gameData.items.length) return;
+      activeBuyer = {
+        face: FACES[Math.floor(Math.random() * FACES.length)],
+        itemIdx: Math.floor(Math.random() * gameData.items.length)
+      };
+      renderCafe();
+    }
+
+    function buyStock(idx) {
+      if (ended) return;
+      const item = gameData.items[idx];
+      const cost = Number(item["Harga Beli"]);
+      if (state.money < cost) return;
+      state.money -= cost;
+      state.stock[item.Item] = (state.stock[item.Item] || 0) + 1;
+      toast(`+1 Stok ${item["Nama Item"]}`);
+      renderAll();
+    }
+
+    function serveBuyer(idx) {
+      if (ended) return;
+      const item = gameData.items[idx];
+      const eCost = Number(item["Energi Pakai"]);
+      const qty = state.stock[item.Item] || 0;
+      if (qty <= 0 || state.energy < eCost) return;
+
+      const earn = sellPrice(item);
+      state.stock[item.Item] -= 1;
+      state.energy = Math.max(0, state.energy - eCost + 2);
+      state.money += earn;
+      toast(`Terjual! +${rupiah(earn)} (+2⚡)`);
+      pickBuyer();
+      renderAll();
+    }
+
+    function updateArena() {
+      tick++;
+
+      if (!ended && !activePlot && autoWalk) {
+        const dx = player.tx - player.x;
+        const dy = player.ty - player.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 2) {
+          player.x += (dx / d) * 1.1;
+          player.y += (dy / d) * 1.1;
+        } else if (Math.random() < 0.025) {
+          player.tx = 85 + Math.random() * (W - 115);
+          player.ty = 98 + Math.random() * 54;
+        }
+      } else {
+        const dx = player.tx - player.x;
+        const dy = player.ty - player.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 1.5) {
+          player.x += (dx / d) * 2.4;
+          player.y += (dy / d) * 2.4;
+        }
+      }
+
+      for (const w of walkers) {
+        const dx = w.tx - w.x;
+        const dy = w.ty - w.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 2) {
+          w.x += (dx / d) * w.spd;
+          w.y += (dy / d) * w.spd;
+        } else if (Math.random() < 0.025) {
+          w.tx = 80 + Math.random() * (W - 110);
+          w.ty = 98 + Math.random() * 54;
+        }
+      }
+    }
+
+    function drawArena() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Tiled floor like top-down tycoon
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 28) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = 0; gy < H; gy += 28) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      // Walkway lane
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.fillRect(68, 96, W - 80, 64);
+
+      // Plot frames with signboards
+      for (const [key, p] of Object.entries(PLOTS)) {
+        const selected = activePlot === key;
+        ctx.fillStyle = p.fill;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 12);
+        ctx.fill();
+
+        ctx.strokeStyle = selected ? "#ffffff" : p.border;
+        ctx.lineWidth = selected ? 3.5 : 2.5;
+        ctx.stroke();
+
+        // Sign tag above plot
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(p.x + 8, p.y + 8, p.w - 16, 18, 6);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText(p.label, p.x + 13, p.y + 21);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText(p.sub, p.x + 14, p.y + 44);
+      }
+
+      // Walkers
+      for (const w of walkers) {
+        const bob = Math.sin(tick * 0.2 + w.x * 0.05) * 2;
+        ctx.font = "16px sans-serif";
+        ctx.fillText(w.face, w.x - 8, w.y + bob);
+      }
+
+      // Player ("🧸")
+      const pBob = Math.sin(tick * 0.22) * 3;
+      ctx.fillStyle = "rgba(15,23,42,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + 9, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "22px sans-serif";
+      ctx.fillText("🧸", player.x - 11, player.y + 6 + pBob);
+    }
+
+    function loop() {
+      updateArena();
+      drawArena();
+      requestAnimationFrame(loop);
+    }
+
+    function startDay() {
+      state.energy = Math.max(30, Number(gameData.config["energi harian"] || 30));
+      state.currentEvent = pickEvent(gameData.events);
+      const extra = Number(state.currentEvent["biaya tambahan"] || 0);
+      if (extra > 0) {
+        state.money -= extra;
+        toast(`Biaya ${state.currentEvent.judul}: -${rupiah(extra)}`);
+      }
+      pickBuyer();
+      renderAll();
+    }
+
+    function nextDay() {
+      if (ended) return;
+      const maxDays = Number(gameData.config["batas hari"]);
+      const target = Number(gameData.config["target uang"]);
+      if (state.money < 0) {
+        openEnd("💸", "Bangkrut!", `Saldomu minus (${rupiah(state.money)}). Coba lagi!`);
+        return;
+      }
+      if (state.day >= maxDays) {
+        if (state.money >= target) {
+          openEnd("🎉", "Hebat!", `Tercapai ${rupiah(state.money)} dari target ${rupiah(target)}!`);
+        } else {
+          openEnd("⏰", "Hari Selesai", `Saldo akhir ${rupiah(state.money)} (target ${rupiah(target)}).`);
+        }
+        return;
+      }
+      state.day += 1;
+      startDay();
+    }
+
+    function openEnd(ico, title, desc) {
+      ended = true;
+      document.getElementById("end-ico").textContent = ico;
+      document.getElementById("end-title").textContent = title;
+      document.getElementById("end-desc").textContent = desc;
+      document.getElementById("end-modal").style.display = "flex";
+    }
+
+    function restartGame() {
+      ended = false;
+      studyLevel = 1;
+      boostSec = 0;
+      document.getElementById("end-modal").style.display = "none";
+      state.day = 1;
+      state.money = Number(gameData.config["modal awal"]);
+      state.stock = {};
+      closePlot();
+      startDay();
+    }
+
+    function renderTop() {
+      const maxDays = Number(gameData.config["batas hari"]);
+      const target = Number(gameData.config["target uang"]);
+      document.getElementById("h-day").textContent = `Hari ${state.day}/${maxDays}`;
+      document.getElementById("h-money").textContent = rupiah(state.money);
+      document.getElementById("h-energy").textContent = `${state.energy}⚡`;
+      document.getElementById("mission-txt").textContent = `🎯 Target: ${rupiah(target)} • Belajar Lv.${studyLevel}`;
+      document.getElementById("ev-title").textContent = state.currentEvent.judul;
+      document.getElementById("ev-desc").textContent = state.currentEvent.deskripsi;
+
+      const bb = document.getElementById("boost-btn");
+      const bs = document.getElementById("boost-sec");
+      if (boostSec > 0) {
+        bb.classList.add("active");
+        bs.textContent = `${boostSec}s`;
+      } else {
+        bb.classList.remove("active");
+        bs.textContent = "Boost";
+      }
+    }
+
+    function renderCafe() {
+      if (!gameData || !activeBuyer) return;
+      const wanted = gameData.items[activeBuyer.itemIdx];
+      document.getElementById("b-face").textContent = activeBuyer.face;
+      document.getElementById("b-order").textContent = `Pembeli pesan: ${wanted["Nama Item"]}`;
+      document.getElementById("b-price").textContent = `Harga jual aktif: ${rupiah(sellPrice(wanted))}`;
+
+      const list = document.getElementById("menu-list");
+      list.innerHTML = "";
+
+      gameData.items.forEach((item, idx) => {
+        const buyP = Number(item["Harga Beli"]);
+        const baseP = Number(item["Harga Jual"]);
+        const sellP = sellPrice(item);
+        const eCost = Number(item["Energi Pakai"]);
+        const qty = state.stock[item.Item] || 0;
+
+        let trend = "";
+        if (sellP > baseP) trend = ` <span class="up">▲ Naik</span>`;
+        if (sellP < baseP) trend = ` <span class="down">▼ Turun</span>`;
+
+        const row = document.createElement("div");
+        row.className = "menu-row";
+        row.innerHTML = `
+          <div class="m-ico">${iconFor(item)}</div>
+          <div class="m-info">
+            <div class="m-name">${item["Nama Item"]}</div>
+            <div class="m-sub">
+              Beli <b>${rupiah(buyP)}</b> • Jual <b>${rupiah(sellP)}</b>${trend}<br>
+              Stok: <b>${qty}</b> • Energi: <b>${eCost}⚡</b>
+            </div>
+          </div>
+          <div class="m-btns">
+            <button class="act-b b-buy" onclick="buyStock(${idx})" ${state.money < buyP ? "disabled" : ""}>+ Stok</button>
+            <button class="act-b b-serve" onclick="serveBuyer(${idx})" ${qty <= 0 || state.energy < eCost ? "disabled" : ""}>Layani</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      renderTop();
+      renderCafe();
+    }
+
+    function startBoostClock() {
+      setInterval(() => {
+        if (ended) return;
+        if (boostSec > 0) {
+          boostSec -= 1;
+          renderAll();
+        }
+      }, 1000);
+    }
+
+    async function init() {
+      try {
+        const res = await fetch(API_URL);
+        gameData = await res.json();
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("app").style.display = "block";
+        document.getElementById("bottom-dock").style.display = "block";
+        restartGame();
+        startBoostClock();
+        loop();
+      } catch (err) {
+        document.getElementById("loading").textContent = "Gagal memuat data dari Google Sheets.";
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
